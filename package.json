@@ -1,10 +1,12 @@
 {
   "name": "@wprimadi/lockdown",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "LOCKDOWN (Log Obfuscation & Console Kill-switch with Devtools Override Warning Network) - Lightweight JavaScript library to secure your website by blocking DevTools access, disabling context menu, shortcuts, text copy/cut/select, and more. Built for front-end security hardening.",
   "main": "lockdown.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "terser lockdown.js -c -m --comments /^!/ -o lockdown.min.js && node scripts/encode.js",
+    "test": "node --test test/",
+    "prepublishOnly": "npm test && npm run build"
   },
   "repository": {
     "type": "git",
@@ -33,5 +35,15 @@
   "bugs": {
     "url": "https://github.com/wprimadi/lockdown/issues"
   },
-  "homepage": "https://github.com/wprimadi/lockdown#readme"
+  "homepage": "https://github.com/wprimadi/lockdown#readme",
+  "files": [
+    "lockdown.js",
+    "lockdown.min.js",
+    "lockdown.min.enc.js"
+  ],
+  "unpkg": "lockdown.min.js",
+  "jsdelivr": "lockdown.min.js",
+  "devDependencies": {
+    "terser": "^5.51.4"
+  }
 }

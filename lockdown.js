@@ -1,31 +1,42 @@
 /*!
  * LOCKDOWN - Log Obfuscation & Console Kill-switch with Devtools Override Warning Network
- * 
- * Lightweight JavaScript library to secure your website by blocking DevTools access, 
- * disabling context menu, shortcuts, text copy/cut/select, and more. 
+ *
+ * Lightweight JavaScript library to secure your website by blocking DevTools access,
+ * disabling context menu, shortcuts, text copy/cut/select, and more.
  * Built for front-end security hardening.
- * 
+ *
  * Author: Wahyu Primadi
  * Email: saya@wahyuprimadi.com
  * Website: https://wahyuprimadi.com
- * 
+ *
  * © 2025 Wahyu Primadi. All rights reserved.
  */
 
 // LOCKDOWN.js
 
-const lockdown = (function () {
+// var (not const) so the global survives being loaded through eval in lockdown.min.enc.js.
+var lockdown = (function () {
+    'use strict';
+
     let config = {
       redirectUrl: '',
       disableContextMenu: true,
-      disableShorcuts: true,
+      disableShortcuts: true,
       disableTextCopy: true,
       disableTextCut: true,
       disableTextSelection: true,
       disableMouseDown: true,
       disableDevTools: true
     };
-  
+
+    let initialized = false;
+    let devToolsOpen = false;
+
+    // Form fields must stay focusable and selectable, otherwise the page becomes unusable.
+    function isEditable(target) {
+      return !!(target && target.closest && target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]'));
+    }
+
     function activateForbidden() {
       if (config.redirectUrl) {
         window.location.href = config.redirectUrl;
@@ -33,89 +44,96 @@ const lockdown = (function () {
         console.warn('DevTools opened!');
       }
     }
-  
+
     function detectDevTools() {
-      if (!config.disableDevTools) return;
-  
+      // shortcut: size-based heuristic misses undocked DevTools and can false-positive on browser zoom or side panels.
       setInterval(() => {
         const threshold = 160;
-        const isDevToolsOpen = (
+        const isOpen = (
           window.outerWidth - window.innerWidth > threshold ||
           window.outerHeight - window.innerHeight > threshold
         );
-  
-        if (isDevToolsOpen) {
+
+        // Fire once per open, not every tick.
+        if (isOpen && !devToolsOpen) {
           activateForbidden();
         }
+        devToolsOpen = isOpen;
       }, 1000);
     }
-  
+
+    function isBlockedShortcut(e) {
+      // e.code is layout-stable; on macOS e.key with Option held is a composed glyph (e.g. "ˆ"), not the letter.
+      const code = e.code || '';
+      const key = (e.key || '').toLowerCase();
+      const letter = code.indexOf('Key') === 0 ? code.slice(3).toLowerCase() : key;
+
+      return (
+        key === 'f12' || code === 'F12' ||
+        (e.metaKey && e.altKey && ['i', 'j', 'c', 'u'].includes(letter)) ||
+        (e.metaKey && e.shiftKey && letter === 'c') ||
+        (e.ctrlKey && e.shiftKey && ['i', 'j', 'c'].includes(letter)) ||
+        (e.ctrlKey && !e.shiftKey && !e.altKey && letter === 'u')
+      );
+    }
+
     function blockShortcuts() {
       window.addEventListener('keydown', function (e) {
-        const key = e.key.toLowerCase();
-
-        const combo = [
-            e.metaKey && e.altKey && ['i', 'j', 'c', 'u'].includes(key),
-            e.metaKey && e.shiftKey && key === 'c',
-            e.ctrlKey && e.shiftKey && ['i', 'j', 'c'].includes(key),
-            e.key === 'F12',
-            e.ctrlKey && key === 'u'
-        ];
-
-        if (combo.some(Boolean)) {
-            e.preventDefault();
+        if (isBlockedShortcut(e)) {
+          e.preventDefault();
         }
       });
     }
-  
-    function preventDefaultAction(selector, eventType) {
+
+    function preventDefaultAction(eventType, allowEditable) {
       document.addEventListener(eventType, function (e) {
+        if (allowEditable && isEditable(e.target)) return;
         e.preventDefault();
       });
     }
-  
-    function disableTextSelection() {
-      document.addEventListener('selectstart', function (e) {
-        e.preventDefault();
-      });
-    }
-  
-    function disableMouseDown() {
-      document.addEventListener('mousedown', function (e) {
-        e.preventDefault();
-      });
-    }
-  
+
     return {
       init: function (options = {}) {
-        config = { ...config, ...options };
-  
-        detectDevTools();
-  
-        if (config.disableContextMenu) {
-          preventDefaultAction(document, 'contextmenu');
+        if (initialized) return;
+        initialized = true;
+
+        // Accept the old misspelled option name for backward compatibility.
+        if (options.disableShorcuts !== undefined && options.disableShortcuts === undefined) {
+          options = { ...options, disableShortcuts: options.disableShorcuts };
         }
-  
-        if (config.disableShorcuts) {
+        config = { ...config, ...options };
+
+        if (config.disableDevTools) {
+          detectDevTools();
+        }
+
+        if (config.disableContextMenu) {
+          preventDefaultAction('contextmenu', false);
+        }
+
+        if (config.disableShortcuts) {
           blockShortcuts();
         }
-  
+
         if (config.disableTextCopy) {
-          preventDefaultAction(document, 'copy');
+          preventDefaultAction('copy', false);
         }
-  
+
         if (config.disableTextCut) {
-          preventDefaultAction(document, 'cut');
+          preventDefaultAction('cut', false);
         }
-  
+
         if (config.disableTextSelection) {
-          disableTextSelection();
+          preventDefaultAction('selectstart', true);
         }
-  
+
         if (config.disableMouseDown) {
-          disableMouseDown();
+          preventDefaultAction('mousedown', true);
         }
       }
-    }
+    };
 })();
-  
+
+if (typeof module === 'object' && module.exports) {
+  module.exports = lockdown;
+}

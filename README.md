@@ -4,7 +4,7 @@
 
 ![License](https://img.shields.io/github/license/wprimadi/lockdown)
 ![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=wprimadi_lockdown&metric=alert_status) 
-[![BARRICADE CDN](https://data.jsdelivr.com/v1/package/gh/wprimadi/lockdown/badge)](https://www.jsdelivr.com/package/gh/wprimadi/lockdown)
+[![LOCKDOWN CDN](https://data.jsdelivr.com/v1/package/gh/wprimadi/lockdown/badge)](https://www.jsdelivr.com/package/gh/wprimadi/lockdown)
 [![npm version](https://img.shields.io/npm/v/@wprimadi/lockdown.svg)](https://www.npmjs.com/package/@wprimadi/lockdown)
 [![npm downloads](https://img.shields.io/npm/dm/@wprimadi/lockdown.svg)](https://www.npmjs.com/package/@wprimadi/lockdown)
 
@@ -38,10 +38,10 @@ Or serve it via NPM/CDN:
 
 ### CDN
 
-You can include B.A.R.R.I.C.A.D.E from a CDN:
+You can include LOCKDOWN from a CDN:
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/wprimadi/lockdown@v1.0.0/lockdown.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/wprimadi/lockdown@v1.1.0/lockdown.min.js"></script>
 ```
 
 Or the latest version:
@@ -73,7 +73,7 @@ window.addEventListener('DOMContentLoaded', () => {
     lockdown.init({
         redirectUrl: '/access_denied',       // URL to redirect when DevTools is opened
         disableContextMenu: true,            // Default: true
-        disableShorcuts: true,               // Default: true
+        disableShortcuts: true,              // Default: true
         disableTextCopy: true,               // Default: true
         disableTextCut: true,                // Default: true
         disableTextSelection: true,          // Default: true
@@ -83,7 +83,9 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 ```
 
-All options are optional. If omitted, they will use the default values.
+All options are optional. If omitted, they will use the default values. Calling `init()` more than once has no effect.
+
+With a bundler or Node: `const lockdown = require('@wprimadi/lockdown');`
 
 ---
 
@@ -93,11 +95,11 @@ All options are optional. If omitted, they will use the default values.
 |------------------------|----------|---------------|--------------------------------------------------------------------------|
 | `redirectUrl`          | `string` | empty string  | URL to redirect when DevTools is detected. Leave empty to skip redirect. |
 | `disableContextMenu`   | `bool`   | `true`        | Disable right-click menu.                                                |
-| `disableShorcuts`      | `bool`   | `true`        | Block developer tool-related keyboard shortcuts.                         |
+| `disableShortcuts`     | `bool`   | `true`        | Block developer tool-related keyboard shortcuts. The old misspelling `disableShorcuts` is still accepted. |
 | `disableTextCopy`      | `bool`   | `true`        | Prevent users from copying text.                                         |
 | `disableTextCut`       | `bool`   | `true`        | Prevent users from cutting text.                                         |
-| `disableTextSelection` | `bool`   | `true`        | Disable text selection on the page.                                      |
-| `disableMouseDown`     | `bool`   | `true`        | Disable mouse down interaction.                                          |
+| `disableTextSelection` | `bool`   | `true`        | Disable text selection on the page (form fields stay selectable).        |
+| `disableMouseDown`     | `bool`   | `true`        | Disable mouse down interaction (form fields stay clickable).             |
 | `disableDevTools`      | `bool`   | `true`        | Enable/disable DevTools detection mechanism.                             |
 
 ---
@@ -126,6 +128,18 @@ LOCKDOWN has been tested and verified on the following browsers:
 ## ⚠️ Disclaimer
 
 This library only provides basic obfuscation and deterrence. It is not a foolproof security solution and should be used alongside proper backend validation and security best practices.
+
+Known limits of DevTools detection: it compares window and viewport sizes, so it does not detect undocked DevTools and may trigger on high browser zoom or an open browser sidebar.
+
+---
+
+## 🛠️ Development
+
+```bash
+npm install
+npm test        # unit tests (node:test, no browser needed)
+npm run build   # regenerates lockdown.min.js and lockdown.min.enc.js
+```
 
 ---
 
